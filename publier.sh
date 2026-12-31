@@ -18,7 +18,7 @@ ORIGINE=$(git remote get-url origin)
 VERSION=$(git rev-parse --short HEAD)
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
 
-cp index.html bataille.html acies.js LICENSE "$D/"
+cp index.html bataille.html plateau.html acies.js LICENSE "$D/"
 cp -r vendor "$D/"
 mkdir -p "$D/assets/anim"
 cp -r assets/ciel assets/sol "$D/assets/"

@@ -1,0 +1,591 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Legio — Tabula</title>
+<meta name="claude:search" content="Jeu de stratégie romain au tour par tour sur un plateau hexagonal en bois. On déplace des blocs de cohortes, vélites, cavalerie et général pour briser le moral adverse à Bibracte, Zama ou Pharsale, contre l’ordinateur ou à deux. Soldats dessinés sur un champ de bataille, décor rouge sombre et or. Roman hex wargame, block tactics board game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+:root{color-scheme:dark;--fond:#4a1114;--fond2:#350a0d;--ivoire:#f6ead0;--doux:#dcbfa0;--or:#e6be62;--ligne:#7d3631;
+  --caps:'Cinzel',Georgia,serif;--prose:'EB Garamond',Georgia,serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--ivoire);font:18px/1.4 var(--prose);display:flex;flex-direction:column}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--caps);line-height:1.1}
+button,header a{font:inherit;font-size:17px;color:var(--ivoire);background:none;border:1px solid var(--ligne);border-radius:6px;min-height:44px;padding:6px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover:not(:disabled),header a:hover{border-color:var(--or)}
+button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.or{background:var(--or);color:#2b0c08;border-color:var(--or);font-weight:600}
+[hidden]{display:none!important}
+.c0{--e:#b32c22;--o:#7c1a15;--k:#f3c95c}
+header{display:flex;align-items:center;gap:10px 24px;padding:10px 20px;background:var(--fond2);flex-wrap:wrap}
+h1{font-size:32px;color:var(--ivoire)}
+nav{display:flex;gap:8px;margin-left:auto}
+#score{display:flex;gap:28px;flex:1;justify-content:center;font-size:17px}
+.camp{display:grid;gap:3px}.camp b{font-weight:600}.camp.joue b{color:var(--or)}
+.moral{display:flex;gap:3px}.moral i{width:13px;height:15px;background:var(--e);border:1px solid var(--k);clip-path:polygon(0 0,100% 0,100% 65%,50% 100%,0 65%)}.moral i.vide{background:#1d0506;border-color:#1d0506;opacity:.6}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding:16px 20px;width:100%;max-width:1360px;margin:0 auto}
+#table{position:relative;min-height:0;display:flex;align-items:center;justify-content:center}
+#plateau{display:block;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#plateau:focus{outline:none}#curseur{display:none}#plateau:focus-visible #curseur{display:block}
+.unite{transition:transform .38s ease;cursor:pointer}.unite.fini{opacity:.62}.unite .anneau{display:none}
+.unite.prete .anneau{display:block;stroke-opacity:.75}.unite.choisie .anneau{display:block;stroke:#fff;stroke-width:5}
+.unite.cible .anneau{display:block;stroke:#ff4b2e;stroke-width:4;stroke-dasharray:9 5}.unite.visee .anneau{stroke-dasharray:none;stroke-width:6}
+.choc{animation:choc .32s}@keyframes choc{25%{translate:-6px 2px}60%{translate:6px -2px}}
+.perte{font:700 34px var(--caps);fill:#fff;stroke:#7c0f0a;stroke-width:7;paint-order:stroke;text-anchor:middle;animation:monte 1.2s forwards;pointer-events:none}
+@keyframes monte{70%{opacity:1}to{opacity:0;translate:0 -36px}}
+#annonce{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font:700 clamp(20px,3.4vw,34px)/1.15 var(--caps);text-align:center;background:var(--fond2);border:2px solid var(--or);border-radius:8px;padding:14px 26px;width:max-content;max-width:88%;pointer-events:none;opacity:0;transition:opacity .25s}
+#annonce.vu{opacity:1}
+aside{display:flex;flex-direction:column;gap:14px;overflow-y:auto;padding:2px}
+aside h2{font-size:25px}aside p{color:var(--doux)}
+.bat{display:grid;gap:2px;text-align:left;justify-content:stretch;padding:10px 14px;width:100%}
+.bat b{font:700 20px var(--caps)}.bat span{color:var(--doux)}.bat[aria-pressed=true]{background:#6d1c1c;border-color:var(--or)}
+.rang{display:flex;gap:8px;flex-wrap:wrap}.rang>*{flex:1 1 auto}
+.ordres{display:flex;align-items:center;gap:7px}.ordres i{width:16px;height:16px;border-radius:50%;background:var(--or)}.ordres i.vide{background:#1d0506}
+.fiche{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 14px;align-items:center;background:var(--fond2);border-radius:8px;padding:12px}
+.fiche h3{font-size:19px;align-self:end}.fiche p{align-self:start}.fiche p{font-size:16.500px}.vign{width:104px;grid-row:span 2}
+.combat{background:var(--fond2);border-radius:8px;padding:12px;display:grid;gap:8px}
+.combat h3{font-size:18px}.combat ul{margin:0;padding:0;list-style:none;font-size:16.500px;color:var(--doux)}.combat li{display:flex;justify-content:space-between}
+.des{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.de{width:30px}.de rect{fill:#8d7a63}.de circle{fill:#2b0c08}.de.ok rect{fill:#fff3d2}.de.ok circle{fill:#b01e14}
+.prev{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.prev b{display:block;font:700 24px var(--caps);color:var(--ivoire)}.prev span{font-size:15px;color:var(--doux);line-height:1.2;display:block}
+.journal{margin:0;padding:0;list-style:none;font-size:16.500px;color:var(--doux);display:grid;gap:5px}
+dialog{background:var(--fond);color:var(--ivoire);border:2px solid var(--or);border-radius:10px;max-width:720px;width:calc(100% - 24px);padding:22px;max-height:88%}
+dialog::backdrop{background:#1d0506cc}dialog h2{font-size:28px;margin-bottom:12px}dialog h3{font-size:19px;margin:16px 0 4px;color:var(--or)}dialog ul{margin:0;padding-left:20px}
+.pieces{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;margin:8px 0 18px}
+#r-fermer{width:100%}
+@media(max-width:900px){
+  html,body{height:auto}body{min-height:100%}
+  header{padding:8px 14px}h1{font-size:25px}nav{gap:6px}nav button,header a{font-size:16px;padding:4px 10px}
+  #score{order:3;flex-basis:100%;justify-content:space-between;gap:12px;font-size:16px}
+  .moral i{width:11px;height:13px}
+  main{grid-template-columns:minmax(0,1fr);padding:6px 6px 24px;gap:10px}
+  #plateau{height:auto;max-height:74vh}aside{padding:0 10px;overflow:visible}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.perte{animation:none}}
+</style><style id="coul"></style></head><body>
+<header>
+  <h1>Tabula</h1>
+  <div id="score" aria-live="polite"></div>
+  <nav><button id="b-regles">Règles</button><button id="b-menu">Batailles</button><a id="retour" href="index.html" hidden>Carrière</a></nav>
+</header>
+<main>
+  <div id="table"><svg id="plateau" tabindex="0" role="application" aria-label="Plateau de bataille. Flèches pour déplacer le curseur, Entrée pour agir."></svg><div id="annonce" role="status"></div></div>
+  <aside id="panneau"></aside>
+</main>
+<dialog id="regles"><h2>Règles</h2><div id="r-corps"></div><button id="r-fermer" class="or">Au combat</button></dialog>
+<script>{
+/* ===== src-plateau/regles.js ===== */
+/* Tabula — règles pures : aucun accès à la page, testables sous node.
+   Camp 0 en bas du plateau (il avance vers le haut), camp 1 en haut. */
+const COLS=9, RANGS=10, CASES=COLS*RANGS, ORDRES=4, NUIT=24;
+
+/* d : dés au contact · tir/portee : dés et distance de tir · seuil : le dé qui blesse CETTE unité
+   ligne : peut avancer en ligne · serre : profite des rangs serrés · elan : +1 dé après s'être déplacée */
+const TYPES={
+  legion:  {nom:'Cohorte',pl:'Infanterie lourde',f:4,mv:2,d:3,seuil:5,ligne:1,serre:1,note:'Lente et solide. Imprenable de face quand ses voisines la couvrent.'},
+  punique: {nom:'Vétérans africains',pl:'Infanterie lourde',f:4,mv:2,d:3,seuil:5,ligne:1,serre:1,note:'Les hommes d’Hannibal. Ils tiennent leurs rangs comme une légion.'},
+  guerrier:{nom:'Guerriers',pl:'Infanterie de choc',f:4,mv:2,d:3,seuil:4,ligne:1,elan:1,note:'Terribles quand ils chargent, fragiles quand on les attend.'},
+  velite:  {nom:'Vélites',pl:'Infanterie légère',f:3,mv:3,d:1,tir:2,portee:2,seuil:4,note:'Harcèlent à deux cases, puis se replient derrière la ligne.'},
+  archer:  {nom:'Archers',pl:'Tireurs',f:3,mv:2,d:1,tir:2,portee:3,seuil:4,note:'Tirent à trois cases. Perdus dès qu’on les touche.'},
+  cavalerie:{nom:'Cavalerie',pl:'Montée',f:3,mv:4,d:3,seuil:5,elan:1,monte:1,note:'Contourne et frappe le flanc. S’use contre des rangs serrés.'},
+  elephant:{nom:'Éléphants',pl:'Montée',f:3,mv:3,d:4,seuil:4,elan:1,monte:1,note:'Repoussés, ils paniquent et blessent toutes les unités voisines.'},
+  general: {nom:'Général',pl:'Commandement',f:2,mv:4,d:1,seuil:5,note:'+1 dé aux unités voisines. Sa perte coûte deux points de moral.'},
+};
+const TERRAINS={'.':'Plaine',h:'Colline',f:'Forêt',r:'Rivière',g:'Gué'};
+
+const col=i=>i%COLS, rang=i=>Math.floor(i/COLS), caseDe=(c,r)=>c<0||r<0||c>=COLS||r>=RANGS?-1:r*COLS+c;
+/* gauche, droite, haut-gauche, haut-droite, bas-gauche, bas-droite */
+const VOIS=[...Array(CASES).keys()].map(i=>{
+  const c=col(i),r=rang(i),k=r%2;
+  return [[c-1,r],[c+1,r],[c-1+k,r-1],[c+k,r-1],[c-1+k,r+1],[c+k,r+1]].map(p=>caseDe(...p));
+});
+const voisins=i=>VOIS[i].filter(j=>j>=0);
+const cube=i=>{const r=rang(i),q=col(i)-(r-(r&1))/2;return [q,r];};
+const dist=(a,b)=>{const [q,r]=cube(a),[s,t]=cube(b);return (Math.abs(q-s)+Math.abs(r-t)+Math.abs(q+r-s-t))/2;};
+
+const LETTRES={L:'legion',P:'punique',W:'guerrier',V:'velite',A:'archer',C:'cavalerie',E:'elephant',G:'general'};
+function nouvelle(k){
+  const B=BATAILLES[k], E={b:k,tour:1,camp:0,ordres:ORDRES,u:[],moral:[...B.moral],pertes:[0,0],fini:null,n:0};
+  [B.eux,B.nous].forEach((l,s)=>l.forEach((ligne,r)=>[...ligne].forEach((x,c)=>{
+    if(LETTRES[x]) poser(E,LETTRES[x],s?0:1,caseDe(c,s?RANGS-l.length+r:r));
+  })));
+  return E;
+}
+function poser(E,t,c,p){E.u.push({id:E.n++,t,c,p,f:TYPES[t].f,m:0,a:0,o:0,r:0});}
+const sol=(E,i)=>BATAILLES[E.b].carte[rang(i)][col(i)];
+const sur=(E,i)=>E.u.find(u=>u.p===i);
+const auContact=(E,i,c)=>voisins(i).some(j=>{const v=sur(E,j);return v&&v.c!==c;});
+const cout=(E,u)=>u.o?0:1;
+
+/* cases atteignables → distance parcourue */
+function portee(E,u){
+  const vu=new Map();
+  if(u.m||u.a||E.ordres<cout(E,u)) return vu;
+  const mv=TYPES[u.t].mv; let front=[[u.p,0]]; const fait=new Set([u.p]);
+  while(front.length){
+    const suite=[];
+    for(const [i,d] of front) for(const j of voisins(i)){
+      if(fait.has(j)) continue;
+      const x=sur(E,j); if(x&&x.c!==u.c) continue;
+      fait.add(j); if(!x) vu.set(j,d+1);
+      const s=sol(E,j);
+      if(d+1<mv&&s!=='f'&&s!=='r'&&!auContact(E,j,u.c)) suite.push([j,d+1]);
+    }
+    front=suite;
+  }
+  return vu;
+}
+const enLigne=(E,u,p=u.p)=>TYPES[u.t].serre&&!'rf'.includes(sol(E,p))&&
+  voisins(p).filter(j=>{const v=sur(E,j);return v&&v!==u&&v.c===u.c&&TYPES[v.t].serre;}).length>=2;
+
+/* dés jetés par u contre v ; de/m permettent d'évaluer un coup pas encore joué */
+function des(E,u,v,o={}){
+  const T=TYPES[u.t], de=o.de??u.p, m=o.m??u.m, D=dist(de,v.p), tir=D>1, mods=[];
+  if(tir&&!(T.portee>=D)) return null;
+  const plus=(t,n)=>mods.push([t,n]);
+  if(o.riposte) plus('Riposte',-1);
+  if(u.f<=TYPES[u.t].f/2) plus('Affaiblie',-1);
+  if(u.t!=='general'&&voisins(de).some(j=>{const g=sur(E,j);return g&&g.c===u.c&&g.t==='general';})) plus('Général voisin',1);
+  if(!tir){
+    if(!o.riposte){
+      const s=voisins(v.p).filter(j=>{const w=sur(E,j);return w&&w!==u&&w.c===u.c;}).length;
+      if(s) plus('Prise en étau',Math.min(2,s));
+      if(T.elan&&m>=(T.monte?2:1)) plus('Élan',1);
+    }
+    if(sol(E,de)==='r') plus('Les pieds dans l’eau',-1);
+    if(enLigne(E,v)) plus('Rangs serrés',T.monte?-2:-1);
+    if(T.monte&&sol(E,v.p)==='f') plus('Monture en forêt',-1);
+  }
+  const s=sol(E,v.p);
+  if(s==='h'&&sol(E,de)!=='h') plus('Il tient la colline',-1);
+  if(s==='f') plus('Couvert des arbres',-1);
+  const base=tir?T.tir:T.d;
+  return {tir,base,mods,n:Math.max(1,base+mods.reduce((a,x)=>a+x[1],0)),seuil:TYPES[v.t].seuil};
+}
+const binome=(n,p)=>{let t=[1];for(let i=0;i<n;i++){const s=Array(t.length+1).fill(0);t.forEach((x,k)=>{s[k]+=x*(1-p);s[k+1]+=x*p;});t=s;}return t;};
+function prevoir(E,u,v,o={}){
+  const D=des(E,u,v,o); if(!D) return null;
+  const loi=binome(D.n,(7-D.seuil)/6), recul=caseRecul(E,v)>=0;
+  let perte=0,mort=0,repousse=0;
+  loi.forEach((p,k)=>{
+    let x=k; if(k>=2&&k<v.f&&!recul) x++;
+    perte+=p*Math.min(v.f,x); if(x>=v.f) mort+=p; else if(k>=2) repousse+=p;
+  });
+  let riposte=0;
+  if(!D.tir){
+    const R=des(E,{...v,p:v.p},{...u,p:o.de??u.p},{riposte:1});
+    riposte=R.n*(7-R.seuil)/6*(1-mort-repousse);
+  }
+  return {...D,perte,mort,repousse,riposte,encercle:!recul};
+}
+function caseRecul(E,v){
+  const s=v.c?-1:1, r=rang(v.p);
+  const l=voisins(v.p).filter(j=>!sur(E,j)).map(j=>[(rang(j)-r)*s*3-(auContact(E,j,v.c)?1:0)-(sol(E,j)==='r'?1:0),j]).filter(x=>x[0]>-3);
+  return l.length?l.sort((a,b)=>b[0]-a[0])[0][1]:-1;
+}
+function blesser(E,v,n){
+  const x=Math.min(v.f,n); v.f-=x; E.pertes[v.c]+=x;
+  if(v.f>0) return x;
+  E.u.splice(E.u.indexOf(v),1);
+  E.moral[v.c]=Math.max(0,E.moral[v.c]-(v.t==='general'?2:1));
+  return x;
+}
+function verdict(E){
+  if(E.fini) return;
+  for(const c of [1-E.camp,E.camp]) if(E.moral[c]<=0||!E.u.some(u=>u.c===c)){E.fini={g:1-c,cause:'deroute'};return;}
+}
+const cibles=(E,u,de=u.p)=>u.a||E.ordres<cout(E,u)?[]:E.u.filter(v=>v.c!==u.c&&(dist(de,v.p)===1||TYPES[u.t].portee>=dist(de,v.p)));
+
+/* ---- actions : elles modifient E ---- */
+function ordonner(E,u){if(!u.o){E.ordres--;u.o=1;}}
+function deplacer(E,u,p){const d=portee(E,u).get(p); if(!d) return false; ordonner(E,u); u.p=p;u.m=d; return true;}
+function attaquer(E,u,v,alea=Math.random){
+  const D=des(E,u,v), jet=(n,s)=>{const l=Array.from({length:n},()=>1+Math.floor(alea()*6));return {l,s,k:l.filter(x=>x>=s).length};};
+  ordonner(E,u); u.a=1;
+  const J=jet(D.n,D.seuil), ev={u:u.id,v:v.id,nu:u.t,nv:v.t,cu:u.c,ou:v.p,de:u.p,tir:D.tir,jet:J,mods:D.mods,perte:0,degats:[]};
+  let k=J.k, but=-1;
+  if(k>=2&&k<v.f){but=caseRecul(E,v); if(but<0){k++;ev.encercle=true;}}
+  ev.perte=blesser(E,v,k); ev.degats.push([v.p,ev.perte]);
+  if(v.f<=0) ev.mort=true;
+  else if(but>=0){
+    v.p=but; ev.recul=but;
+    if(v.t==='elephant'){ev.panique=true;for(const j of voisins(but)){const w=sur(E,j);if(w){blesser(E,w,1);ev.degats.push([j,1]);}}}
+  }else if(!D.tir){
+    const R=des(E,v,u,{riposte:1}), Q=jet(R.n,R.seuil);
+    ev.riposte=Q; ev.subi=blesser(E,u,Q.k); ev.degats.push([u.p,ev.subi]); if(u.f<=0) ev.tombe=true;
+  }
+  verdict(E); return ev;
+}
+const peutReformer=(E,u)=>!u.r&&!u.m&&!u.a&&u.f<TYPES[u.t].f&&E.ordres>=cout(E,u)&&!auContact(E,u.p,u.c);
+function reformer(E,u){if(!peutReformer(E,u)) return false; ordonner(E,u); u.f++;u.r=1;u.a=1;u.m=1; return true;}
+
+/* toute la ligne contiguë avance d'une case, en biais à gauche (0) ou à droite (1), pour deux ordres */
+function ligneDe(E,u){
+  if(!TYPES[u.t].ligne) return [];
+  const l=[u];
+  for(const x of l) for(const j of voisins(x.p)){const v=sur(E,j); if(v&&v.c===u.c&&TYPES[v.t].ligne&&!l.includes(v)) l.push(v);}
+  return l;
+}
+function planLigne(E,u,dir){
+  if(E.ordres<2) return [];
+  const pris=new Set(E.u.map(x=>x.p)), plan=[];
+  for(const x of ligneDe(E,u).sort((a,b)=>(rang(a.p)-rang(b.p))*(u.c?-1:1))){
+    if(x.m||x.a||x.o||auContact(E,x.p,x.c)) continue;
+    const j=VOIS[x.p][(u.c?4:2)+dir];
+    if(j<0||pris.has(j)) continue;
+    pris.delete(x.p);pris.add(j);plan.push([x.id,j]);
+  }
+  return plan;
+}
+function avancerLigne(E,u,dir){
+  const plan=planLigne(E,u,dir); if(plan.length<2) return false;
+  E.ordres-=2; for(const [id,j] of plan){const x=E.u.find(y=>y.id===id);x.p=j;x.m=1;} return true;
+}
+function finTour(E){
+  const ev={}, B=BATAILLES[E.b], c=E.camp, x=sur(E,B.camps[1-c]);
+  if(x&&x.c===c){E.moral[1-c]--;ev.pillage=1-c;verdict(E);}
+  if(E.fini) return ev;
+  E.camp=1-c; if(!E.camp) E.tour++;
+  if(E.tour>NUIT){
+    const r=E.moral.map((m,i)=>m/B.moral[i]);
+    E.tour=NUIT;E.fini={g:r[0]===r[1]?-1:r[0]>r[1]?0:1,cause:'nuit'};return ev;
+  }
+  E.ordres=ORDRES; for(const u of E.u) if(u.c===E.camp) u.m=u.a=u.o=0;
+  for(const R of B.renforts||[]) if(R.tour===E.tour&&R.c===E.camp){
+    for(const [t,co,ra] of R.u){let p=caseDe(co,ra); if(sur(E,p)) p=voisins(p).find(j=>!sur(E,j))??-1; if(p>=0) poser(E,t,R.c,p);}
+    ev.renforts=R.texte;
+  }
+  return ev;
+}
+
+/* ===== src-plateau/batailles.js ===== */
+/* Champs de bataille. Carte : . plaine, h colline, f forêt, r rivière, g gué.
+   Troupes : L cohorte, P vétérans africains, W guerriers, V vélites, A archers, C cavalerie, E éléphants, G général. */
+const BATAILLES={
+  bibracte:{
+    nom:'Bibracte',date:'58 av. J.-C.',niveau:'Pour apprendre',nous:['..VV..V..','CLLLLLL.C','....G....'],eux:['.W..G..W.','CWWWWWWWC','...V.V...'],
+    noms:['César','Divico'],peuple:['Rome','Helvètes'],moral:[8,8],camps:[85,4],sol:['#8f9c4c','#a7ad5b'],eux_c:['#1f6470','#123e47','#e6d7a4'],
+    texte:'César tient la pente. Les Helvètes montent vers lui en masse, et les Boïens approchent par le flanc gauche.',
+    conseil:'Garde la colline, laisse-les s’épuiser, puis descends en ligne. Au tour 4, surveille ta gauche.',
+    renforts:[{tour:4,c:1,u:[['guerrier',0,4],['guerrier',0,5]],texte:'Les Boïens et les Tulinges débouchent sur ta gauche !'}],
+    carte:['...h.....','.f.....f.','ff.....ff','.........','....f....','.......f.','..hhh....','.hhhhhh..','f.......f','.........'],
+  },
+  zama:{
+    nom:'Zama',date:'202 av. J.-C.',niveau:'Équilibrée',nous:['..V.V.V..','CLL.L.LLC','....G....'],eux:['.PP.G.PP.','CWW.W.WWC','..E.E.E..'],
+    noms:['Scipion','Hannibal'],peuple:['Rome','Carthage'],moral:[8,8],camps:[85,4],sol:['#c79f5d','#d8b775'],eux_c:['#3d3a82','#24224f','#f0e2b8'],
+    texte:'La plaine est nue. Hannibal lance ses éléphants en tête et garde ses vétérans pour la fin.',
+    conseil:'Repousse les éléphants au javelot : ils paniquent dans leurs propres rangs. Gagne ensuite les ailes avec ta cavalerie.',
+    carte:['.........','..h......','.........','......h..','.........','.........','..h......','.......h.','.........','.........'],
+  },
+  pharsale:{
+    nom:'Pharsale',date:'48 av. J.-C.',niveau:'Difficile',nous:['....V....','.LLLLL.LL','...LG.C..'],eux:['..LLGLL..','.LLLLL.CC','..A..A.CC'],
+    noms:['César','Pompée'],peuple:['César','Pompée'],moral:[7,7],camps:[85,4],sol:['#a9a051','#bdb266'],eux_c:['#22509a','#14305f','#e8e4d4'],
+    texte:'L’Énipée couvre ta gauche. Pompée a le nombre, et toute sa cavalerie s’apprête à te tourner par la droite.',
+    conseil:'Ta droite décidera de tout : garde des cohortes en réserve face aux cavaliers, comme la quatrième ligne de César.',
+    carte:['r......h.','r.....hh.','.r.......','.r.......','.g...f...','.r.......','.r.....h.','r........','r...h....','r........'],
+  },
+};
+
+/* ===== src-plateau/ia.js ===== */
+/* L'adversaire : à chaque ordre, il pèse tous les coups possibles et joue le meilleur. */
+function valeurCase(E,u,p){
+  const T=TYPES[u.t], ennemis=E.u.filter(v=>v.c!==u.c), amis=E.u.filter(v=>v.c===u.c&&v!==u), s=sol(E,p);
+  const dMin=Math.min(...ennemis.map(v=>dist(p,v.p))), camp=BATAILLES[E.b].camps[1-u.c];
+  const cote=voisins(p).map(j=>sur(E,j)).filter(v=>v&&v!==u), pres=cote.filter(v=>v.c!==u.c).length, lies=cote.length-pres;
+  let n=(s==='h'?2:s==='r'?-4:s==='f'?(T.monte?-2:1):0);
+  if(u.t==='general') return n-Math.abs(dMin-3)*2-pres*12+Math.min(3,lies)*3;
+  const faible=u.f<=T.f/2;
+  if(T.portee) n-=Math.abs(dMin-T.portee)*2+pres*5;
+  else if(faible) n+=Math.min(dMin,4)*1.5-pres*3;
+  else n-=dMin*2.2+Math.max(0,pres-1)*3;
+  if(T.ligne) n+=Math.min(3,lies)*1.3;
+  /* ne pas entrer seul dans la portée de charge adverse */
+  if(!pres&&dMin<=3){const a=E.u.filter(v=>v.c!==u.c&&dist(p,v.p)<=TYPES[v.t].mv+1).length, b=amis.filter(v=>dist(p,v.p)<=2).length; n-=Math.max(0,a-b)*2+2.5;}
+  if(T.monte&&!faible) n-=Math.min(...ennemis.map(v=>dist(p,v.p)+(TYPES[v.t].serre?2:0)));
+  if(p===camp) n+=14; else n-=dist(p,camp)*.25;
+  const garde=BATAILLES[E.b].camps[u.c];
+  if(p===garde&&ennemis.some(v=>dist(v.p,garde)<=3)) n+=5;
+  return n;
+}
+function valeurCoup(E,u,v,o){
+  const x=prevoir(E,u,v,o), g=v.t==='general';
+  return x.perte*9+x.mort*(g?45:22)+x.repousse*5-x.riposte*(u.t==='general'?30:u.f<=1?14:6.5)+1;
+}
+function choisirIA(E){
+  let mieux=null; const voir=(s,c)=>{if(!mieux||s>mieux.s) mieux={s,...c};};
+  for(const u of E.u.filter(x=>x.c===E.camp)){
+    const ici=valeurCase(E,u,u.p), prix=cout(E,u)*.4;
+    for(const v of cibles(E,u)) voir(valeurCoup(E,u,v)-prix,{k:'attaque',u:u.id,v:v.id});
+    for(const [p,m] of portee(E,u)){
+      const pos=valeurCase(E,u,p)-ici; let coup=0;
+      for(const v of cibles(E,u,p)) coup=Math.max(coup,valeurCoup(E,u,v,{de:p,m}));
+      voir(pos+coup*.97-prix,{k:'marche',u:u.id,p});
+    }
+    if(peutReformer(E,u)) voir((TYPES[u.t].f-u.f)*3-1,{k:'reforme',u:u.id});
+    if(TYPES[u.t].ligne) for(const d of [0,1]){
+      const plan=planLigne(E,u,d); if(plan.length<3) continue;
+      let s=0; for(const [id,j] of plan){const x=E.u.find(y=>y.id===id);s+=valeurCase(E,x,j)-valeurCase(E,x,x.p);}
+      voir(s/2,{k:'ligne',u:u.id,d});
+    }
+  }
+  return mieux&&mieux.s>.3?mieux:null;
+}
+/* joue un coup ; renvoie l'événement, ou null quand le tour est fini */
+function jouerIA(E,alea){
+  const c=choisirIA(E); if(!c) return null;
+  const u=E.u.find(x=>x.id===c.u);
+  if(c.k==='attaque') return {...c,combat:attaquer(E,u,E.u.find(x=>x.id===c.v),alea)};
+  ({marche:()=>deplacer(E,u,c.p),reforme:()=>reformer(E,u),ligne:()=>avancerLigne(E,u,c.d)})[c.k]();
+  return c;
+}
+
+/* ===== src-plateau/dessin.js ===== */
+/* Le plateau et ses pièces, tracés en SVG. Une pièce : un bloc de bois peint qui porte ses hommes. */
+const R=50, W=R*Math.sqrt(3), VB=[-24,-46,W*(COLS+.5)+48,R*1.5*(RANGS-1)+2*R+76];
+const xy=i=>[W*(col(i)+.5+(rang(i)%2)/2),R*1.5*rang(i)+R];
+const HEXA=[...Array(6).keys()].map(k=>{const a=Math.PI/3*k+Math.PI/6;return [Math.cos(a),Math.sin(a)];});
+const hexa=(i,k=1)=>{const [x,y]=xy(i);return HEXA.map(([a,b])=>`${(x+a*R*k).toFixed(1)},${(y+b*R*k).toFixed(1)}`).join(' ');};
+const hasard=s=>()=>{s=(s*16807)%2147483647;return s/2147483647;};
+
+/* Hommes : pieds en 0,0 ; --e écu, --o ombre de l'écu, --k accent */
+const SYMBOLES=`
+<g id="s-tete"><circle cy="-31" r="5" fill="#d9a477"/><path d="M-6-31a6 7 0 0 1 12 0l1 4h-3l-1-3h-6l-1 3h-3z" fill="#c9a03f"/><path d="M0-38a6 7 0 0 1 6 7l1 4h-3l-1-3h-3z" fill="#8f6c22"/></g>
+<g id="s-jambes"><path d="M-5-10l-1 10h4l2-9 2 9h4l-1-10z" fill="#c08a60"/><path d="M-6-2h5v3h-6zM2-2h5l1 3h-6z" fill="#4a2d18"/></g>
+<g id="s-legion"><path d="M10 0V-44" stroke="#5b3d20" stroke-width="2"/><path d="M10-52l2.500 8h-5z" fill="#d6d3c6"/><use href="#s-jambes"/><path d="M-7-26h14l1 17h-16z" fill="#8f2a22"/><path d="M-7-26h14v8h-14z" fill="#a9a79c"/><path d="M-7-22h14" stroke="#75736a"/><use href="#s-tete"/><path d="M-1-38q-6-8 1-10 9 0 8 10-4-5-9 0z" fill="var(--k)"/><rect x="-10" y="-26" width="16" height="22" rx="3.500" fill="var(--e)"/><path d="M-2-26h4.500a3.500 3.500 0 0 1 3.500 3.500v15a3.500 3.500 0 0 1-3.500 3.500h-4.500z" fill="var(--o)"/><rect x="-10" y="-26" width="16" height="22" rx="3.500" fill="none" stroke="#e0b953" stroke-width="1.300"/><path d="M-2-24v18M-8-15h12" stroke="#e0b953" stroke-width="1.200"/><circle cx="-2" cy="-15" r="3" fill="#f0d27c"/></g>
+<g id="s-punique"><path d="M10 0V-50" stroke="#5b3d20" stroke-width="2"/><path d="M10-57l2.500 8h-5z" fill="#d6d3c6"/><use href="#s-jambes"/><path d="M-7-26h14l1 17h-16z" fill="#e5dcc3"/><path d="M1-26h6l1 17h-7z" fill="#bfb393"/><use href="#s-tete"/><path d="M-3-37l3-9 3 9z" fill="#c9a03f"/><circle cx="-2" cy="-15" r="10" fill="var(--e)"/><path d="M-2-25a10 10 0 0 1 0 20z" fill="var(--o)"/><circle cx="-2" cy="-15" r="10" fill="none" stroke="var(--k)" stroke-width="1.500"/><path d="M-6-16a4 4 0 0 0 8 0 5 5 0 0 1-8 0z" fill="var(--k)"/><circle cx="-2" cy="-19" r="1.600" fill="var(--k)"/></g>
+<g id="s-guerrier"><path d="M10-14L15-44l2.500-4 1 5-5 30z" fill="#d6d3c6"/><path d="M8-14h7" stroke="#8a6a2a" stroke-width="2"/><path d="M-6-11l-1 11h5l2-8 2 8h5l-1-11z" fill="var(--o)"/><path d="M-7-26h14l-1 16h-12z" fill="#dca67c"/><path d="M1-26h6l4 12-3 1z" fill="#c48a60"/><circle cy="-31" r="5.500" fill="#dca67c"/><path d="M-6-29q-2-11 6-11t6 11q-2-5-6-5t-6 5z" fill="#b5642a"/><path d="M-4-28q4-2 8 0l1 4-5-2-5 2z" fill="#b5642a"/><ellipse cx="-3" cy="-14" rx="7" ry="12" fill="var(--e)"/><path d="M-3-26a7 12 0 0 1 0 24z" fill="var(--o)"/><path d="M-3-25v22" stroke="var(--k)" stroke-width="1.800"/><ellipse cx="-3" cy="-14" rx="2.400" ry="4" fill="#c9a03f"/></g>
+<g id="s-velite"><path d="M4-34L18-6M9-38L22-12" stroke="#5b3d20" stroke-width="1.600"/><use href="#s-jambes"/><path d="M-6-26h12l1 16h-14z" fill="#e2d6b6"/><path d="M1-26h5l1 16h-6z" fill="#bcae89"/><circle cy="-31" r="5" fill="#d9a477"/><path d="M-6-29q-1-9 0-12l3 3h6l3-3q1 3 0 12l-3-4h-6z" fill="#7b6a52"/><circle cx="-4" cy="-16" r="7.500" fill="var(--e)"/><path d="M-4-23.500a7.500 7.500 0 0 1 0 15z" fill="var(--o)"/><circle cx="-4" cy="-16" r="2.200" fill="#f0d27c"/></g>
+<g id="s-archer"><use href="#s-jambes"/><path d="M-6-26h12l1 17h-14z" fill="var(--e)"/><path d="M1-26h5l1 17h-6z" fill="var(--o)"/><circle cy="-31" r="5" fill="#d9a477"/><path d="M-6-31q0-9 6-10 6 1 6 10z" fill="var(--k)"/><path d="M-10-38q-11 16 0 32" fill="none" stroke="#5b3d20" stroke-width="2.200"/><path d="M-10-38L2-22-10-6" fill="none" stroke="#efe7d0" stroke-width=".8"/><path d="M2-22h-19" stroke="#3c2812" stroke-width="1.500"/></g>
+<g id="s-cheval"><path d="M-13-13l-2 13h3l3-11zM-7-12l1 12h3l0-12zM8-12l-1 12h3l3-12zM13-13l4 12h3l-3-14z" fill="var(--rf,#4b2e1a)"/><path d="M-15-22q10-4 27-1l6-13 5-2 6 8-2 4-6-2q-1 12-7 16-13 4-24 1-7-1-5-11z" fill="var(--r,#6f4426)"/><path d="M13-24l6-13 3-1-3 13-4 8z" fill="var(--rf,#4b2e1a)"/><path d="M-15-21q-7 3-5 14 4-3 6-9z" fill="var(--rf,#4b2e1a)"/><circle cx="24" cy="-32" r="1" fill="#17100a"/></g>
+<g id="s-cavalerie"><path d="M-4-52L16-16" stroke="#5b3d20" stroke-width="1.800"/><use href="#s-cheval"/><path d="M-7-26h13v-14h-13z" fill="#a9a79c"/><path d="M-4-25l1 14h5l2-14z" fill="var(--o)"/><g transform="translate(0,-14)"><use href="#s-tete"/></g><ellipse cx="-3" cy="-29" rx="6" ry="9" fill="var(--e)"/><path d="M-3-38a6 9 0 0 1 0 18z" fill="var(--o)"/><circle cx="-3" cy="-29" r="2" fill="#f0d27c"/></g>
+<g id="s-elephant"><path d="M-24-20l1 20h9l1-16zM-9-18l1 18h8l1-18zM8-18l0 18h9l2-20z" fill="#5f5a55"/><path d="M-28-28q0-19 24-19 14 0 18 5 14-2 16 11l1 20q1 7 6 6l1 4q-12 2-12-10l-1-8q-5 8-14 4-16 4-31 0-9-4-8-13z" fill="#8c857d"/><path d="M-28-28q0 9 8 13 16 4 31 0 7 3 11-1l1-8q-20 8-51-4z" fill="#726b64"/><path d="M6-41q12-1 11 10t-9 12q-8-9-2-22z" fill="#a19a91"/><path d="M22-17q7 6 13 0-4 10-13 6z" fill="#f2ead6"/><circle cx="23" cy="-32" r="1.500" fill="#17100a"/><path d="M-20-46h22v12q-11 5-22 0z" fill="var(--e)"/><path d="M-20-37q11 5 22 0" stroke="var(--k)" stroke-width="2" fill="none"/><path d="M-18-62h18v17h-18z" fill="#7d5730"/><path d="M-9-62h9v17h-9z" fill="#5f4022"/><path d="M-19-63h20M-19-54h20" stroke="#c9a03f" stroke-width="2"/><circle cx="-13" cy="-68" r="4" fill="#d9a477"/><path d="M-17-69a4 5 0 0 1 8 0z" fill="#c9a03f"/><circle cx="-4" cy="-68" r="4" fill="#d9a477"/><path d="M-8-69a4 5 0 0 1 8 0z" fill="#c9a03f"/></g>
+<g id="s-general" style="--r:#eee6d4;--rf:#c9bea4"><path d="M-19 0V-60" stroke="#8a6a2a" stroke-width="2.500"/><path d="M-30-56h22v20l-11 5-11-5z" fill="var(--e)" stroke="#e0b953" stroke-width="1.500"/><path d="M-19-72q-4 4-11 2 3 7 11 7t11-7q-7 2-11-2z" fill="#f0d27c"/><use href="#s-cheval"/><path d="M-7-42q-12 12-13 27 9 3 15-3z" fill="var(--e)"/><path d="M-7-26h13v-15h-13z" fill="#d4ab48"/><path d="M0-41h6v15h-6z" fill="#a07c2c"/><path d="M-4-25l1 14h5l2-14z" fill="#8f2a22"/><path d="M5-37L18-48" stroke="#d9a477" stroke-width="3.500" stroke-linecap="round"/><path d="M17-47l8-12" stroke="#e8e6dc" stroke-width="2"/><g transform="translate(0,-15)"><use href="#s-tete"/><path d="M-8-31q-3-15 8-15 10 0 8 14-6-9-16 1z" fill="var(--k)"/></g></g>`;
+const RANGEE={4:[[-14,-7],[13,-7],[-11,8],[16,8]],3:[[2,-9],[-14,7],[16,7]],2:[[-12,3],[14,3]],1:[[1,2]]};
+
+function piece(u){
+  const T=TYPES[u.t], gros=u.t==='elephant'||u.t==='general', n=gros?1:u.f;
+  const k={cavalerie:.82,elephant:.88,general:.9}[u.t]||.98;
+  const pts=gros?[[u.t==='general'?3:-2,7]]:RANGEE[n];
+  return `<ellipse cx="4" cy="27" rx="42" ry="13" fill="#1c1208" opacity=".38"/>
+  <path d="M-36 6h72v16q0 6-6 6h-60q-6 0-6-6z" fill="var(--o)"/><rect x="-36" y="-12" width="72" height="31" rx="7" fill="var(--e)"/>
+  <rect x="-33" y="-9.500" width="66" height="26" rx="5" fill="none" stroke="var(--k)" stroke-width="1.300" opacity=".75"/>
+  ${pts.map(([x,y])=>`<ellipse cx="${x+2}" cy="${y+1}" rx="${gros?26:u.t==='cavalerie'?15:9}" ry="3.500" fill="#1c1208" opacity=".4"/><use href="#s-${u.t}" transform="translate(${x},${y}) scale(${u.c&&T.monte?-k:k},${k})"/>`).join('')}
+  ${[...Array(T.f).keys()].map(j=>`<circle cx="${(j-(T.f-1)/2)*11}" cy="23.500" r="3.200" fill="${j<u.f?'#ffe9a8':'#0d0805'}" stroke="#0d0805" stroke-width=".8"/>`).join('')}`;
+}
+
+function terrain(k){
+  const B=BATAILLES[k], al=hasard(k.length*977+B.camps[0]), t=i=>B.carte[rang(i)][col(i)], tout=[...Array(CASES).keys()];
+  let s='';
+  tout.forEach(i=>{s+=`<polygon points="${hexa(i,1.01)}" fill="${B.sol[al()>.5?1:0]}" fill-opacity="${(.35+al()*.65).toFixed(2)}"/>`;});
+  tout.forEach(i=>{const [x,y]=xy(i);for(let j=0;j<3;j++){const a=x+(al()-.5)*66,b=y+(al()-.5)*66;s+=`<path d="M${a.toFixed(0)} ${b.toFixed(0)}l-2-6m2 6l1-8m-1 8l4-5" stroke="#4f5520" stroke-width="1.200" opacity=".45" fill="none"/>`;}});
+  /* rivière : chaque case d'eau rejoint ses voisines d'eau, et le bord du plateau s'il est proche */
+  const eau=tout.filter(i=>'rg'.includes(t(i))); let d='';
+  eau.forEach(i=>{const [x,y]=xy(i); d+=`M${x} ${y}h.1`; voisins(i).filter(j=>j>i&&eau.includes(j)&&!(rang(j)===rang(i)&&voisins(i).some(m=>rang(m)>rang(i)&&eau.includes(m)&&voisins(j).includes(m)))).forEach(j=>{const [a,b]=xy(j);d+=`M${x} ${y}L${a} ${b}`;});
+    if(!rang(i)) d+=`M${x} ${y}V-60`; if(rang(i)===RANGS-1) d+=`M${x} ${y}v110`;});
+  if(d) s+=[['#7b6f3a',62],['#2f6f86',50],['#4b93a6',34]].map(([c,w])=>`<path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('')
+    +eau.map(i=>{const [x,y]=xy(i);return t(i)==='g'?`<path d="M${x-46} ${y-12}h92v26h-92z" fill="#b59c63"/><path d="M${x-40} ${y-4}h22m8 10h26m-10-12h28" stroke="#8a7343" stroke-width="4" stroke-linecap="round"/>`:`<path d="M${x-12} ${y-8}q6-5 12 0t12 0M${x-16} ${y+12}q6-5 12 0t12 0" stroke="#b9dde0" stroke-width="2" fill="none" opacity=".7"/>`;}).join('');
+  /* collines : trois courbes de niveau, qui fusionnent entre cases voisines */
+  const h=tout.filter(i=>t(i)==='h');
+  [[1.0,'#6f6a33',0,7],[.98,'#b7a961',0,0],[.68,'#cbbd75',-6,0],[.36,'#ddd08c',-12,0]].forEach(([m,c,dx,dy])=>{
+    h.forEach(i=>{const [x,y]=xy(i);s+=`<circle cx="${x}" cy="${y+dx+dy}" r="${(44*m).toFixed(1)}" fill="${c}"/>`;});
+    h.forEach(i=>voisins(i).filter(j=>j>i&&h.includes(j)).forEach(j=>{const [x,y]=xy(i),[a,b]=xy(j);s+=`<path d="M${x} ${y+dx+dy}L${a} ${b+dx+dy}" stroke="${c}" stroke-width="${(66*m).toFixed(1)}"/>`;
+      voisins(i).filter(q=>q>j&&h.includes(q)&&voisins(j).includes(q)).forEach(q=>{const [e,f]=xy(q);s+=`<path d="M${x} ${y+dx+dy}L${a} ${b+dx+dy}L${e} ${f+dx+dy}z" fill="${c}"/>`;});}));
+  });
+  tout.filter(i=>t(i)==='f').forEach(i=>{const [x,y]=xy(i);s+=`<ellipse cx="${x}" cy="${y+6}" rx="42" ry="34" fill="#4c5a26" opacity=".75"/>`;
+    [[-20,-12],[14,-16],[-30,10],[0,6],[27,8],[-12,28],[16,28]].forEach(([a,b])=>{const X=x+a,Y=y+b;s+=`<ellipse cx="${X+4}" cy="${Y+3}" rx="13" ry="5" fill="#1c1208" opacity=".35"/><path d="M${X-2} ${Y+2}h4v-9h-4z" fill="#4a2f18"/><circle cx="${X}" cy="${Y-14}" r="13" fill="#36501f"/><path d="M${X-9} ${Y-23}a13 13 0 0 1 16-2q-3 14-16 14z" fill="#5a7a30"/>`;});});
+  B.camps.forEach((i,c)=>{const [x,y]=xy(i);s+=`<g class="c${c}"><polygon points="${hexa(i,.88)}" fill="#6b4a28" opacity=".55" stroke="#3a2512" stroke-width="5" stroke-dasharray="7 3"/>${[[-24,-2],[24,-2],[0,14]].map(([a,b])=>`<path d="M${x+a-17} ${y+b+10}l17-26 17 26z" fill="#efe3c4"/><path d="M${x+a} ${y+b-16}l17 26h-11z" fill="#c4b48c"/><path d="M${x+a} ${y+b-16}v-9l9 4-9 4" fill="var(--e)" stroke="#3a2512"/>`).join('')}</g>`;});
+  s+=tout.map(i=>`<polygon points="${hexa(i)}" fill="none" stroke="#33260f" stroke-opacity=".32" stroke-width="1.500"/>`).join('');
+  return s;
+}
+const faceDe=(n,ok)=>`<svg viewBox="0 0 30 30" class="de${ok?' ok':''}" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="6"/>${({1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]})[n].map(p=>`<circle cx="${8+(p%3)*7}" cy="${8+Math.floor(p/3)*7}" r="2.600"/>`).join('')}</svg>`;
+const vignette=(t,c)=>`<svg class="vign c${c}" viewBox="-46 -62 92 96" aria-hidden="true">${piece({t,c,f:TYPES[t].f})}</svg>`;
+
+/* ===== src-plateau/jeu.js ===== */
+/* Tabula — interface, tour de jeu, sauvegarde. */
+const $=i=>document.getElementById(i), CLE='legio-tabula-1';
+let E, choisi=null, cible=null, passe=[], journal=[], dernier=null, menu=true, duo=false, occupe=false, partie=0, curseur=76, choix='bibracte';
+const unite=id=>E.u.find(u=>u.id===id), humain=()=>!occupe&&!E.fini&&!menu&&(duo||E.camp===0);
+const attends=ms=>new Promise(r=>setTimeout(r,ms));
+const pc=x=>Math.round(x*100)+' %', nb=x=>x.toFixed(1).replace('.',',');
+const nom=(t,c)=>t==='general'?BATAILLES[E.b].noms[c]:TYPES[t].nom;
+const etat=()=>({E,journal,menu,duo,choix});
+function sauver(){try{localStorage.setItem(CLE,JSON.stringify(etat()));}catch{}}
+
+/* ---- plateau ---- */
+function monter(){
+  const B=BATAILLES[E.b], [x,y,w,h]=VB, r=document.documentElement;
+  const st=B.eux_c; r.querySelector('#coul').textContent=`.c1{--e:${st[0]};--o:${st[1]};--k:${st[2]}}`;
+  $('plateau').setAttribute('viewBox',VB.join(' '));
+  $('plateau').innerHTML=`<defs>${SYMBOLES}<clipPath id="champ"><rect x="${x+14}" y="${y+14}" width="${w-28}" height="${h-28}" rx="6"/></clipPath>
+    <linearGradient id="bois" x2="1" y2="1"><stop stop-color="#94602f"/><stop offset="1" stop-color="#5d3617"/></linearGradient></defs>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="url(#bois)"/><rect x="${x+11}" y="${y+11}" width="${w-22}" height="${h-22}" rx="8" fill="#2f1a0a"/>
+    ${[[x+12,y+12],[x+w-12,y+12],[x+12,y+h-12],[x+w-12,y+h-12]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="8" fill="#e0b953" stroke="#6d4a16" stroke-width="2"/>`).join('')}
+    <g clip-path="url(#champ)"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${B.sol[0]}"/>${terrain(E.b)}</g>
+    <g id="cases"></g><polygon id="curseur" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="6 5"/><g id="unites"></g><g id="effets"></g>`;
+}
+function peindre(){
+  const u=unite(choisi), moi=humain(), B=BATAILLES[E.b];
+  /* cases atteignables */
+  const p=u&&moi&&u.c===E.camp?portee(E,u):new Map();
+  $('cases').innerHTML=[...p.keys()].map(i=>{const [x,y]=xy(i), touche=cibles(E,{...u},i).length;
+    return `<polygon points="${hexa(i,.92)}" fill="#fff6d8" fill-opacity=".42" stroke="#fff6d8" stroke-width="2.500"/><circle cx="${x}" cy="${y}" r="${touche?9:6}" fill="${touche?'#c8281a':'#5a3a14'}"/>`;}).join('');
+  $('curseur').setAttribute('points',hexa(curseur,.95));
+  /* pièces : on garde les nœuds pour que les déplacements glissent */
+  const G=$('unites'), vus=new Set(), tir=u&&moi&&u.c===E.camp?cibles(E,u).map(v=>v.id):[];
+  for(const v of [...E.u].sort((a,b)=>a.p-b.p)){
+    let g=$('u'+v.id); const [x,y]=xy(v.p), neuf=!g;
+    if(neuf){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='u'+v.id;g.dataset.f=-1;G.append(g);}
+    vus.add(g.id);
+    if(+g.dataset.f!==v.f){g.dataset.f=v.f;g.innerHTML=`<g class="corps"><rect class="anneau" x="-41" y="-17" width="82" height="50" rx="11" fill="none" stroke="#ffe08a" stroke-width="3"/>${piece(v)}</g>`;}
+    g.style.transform=`translate(${x}px,${y}px)`;
+    const mien=!menu&&v.c===E.camp&&!E.fini, peut=mien&&(portee(E,v).size||cibles(E,v).length);
+    g.setAttribute('class','unite c'+v.c+(mien&&!peut?' fini':'')+(peut&&moi?' prete':'')+(v.id===choisi?' choisie':'')+(tir.includes(v.id)?' cible':'')+(v.id===cible?' visee':''));
+  }
+  [...G.children].forEach(g=>{if(!vus.has(g.id)) g.remove();});
+  $('score').innerHTML=[0,1].map(c=>`<div class="camp c${c}${!menu&&E.camp===c?' joue':''}"><b>${B.peuple[c]}</b><span class="moral" role="img" aria-label="Moral ${E.moral[c]} sur ${B.moral[c]}">${[...Array(B.moral[c]).keys()].map(k=>`<i class="${k<E.moral[c]?'':'vide'}"></i>`).join('')}</span></div>`).join('');
+  $('panneau').innerHTML=menu?vueMenu():E.fini?vueFin():vueTour(u);
+  sauver();
+}
+
+/* ---- panneau ---- */
+function vueMenu(){
+  const B=BATAILLES[choix];
+  return `<h2>Choisis ta bataille</h2>${Object.entries(BATAILLES).map(([k,b])=>`<button class="bat" data-a="bat" data-v="${k}" aria-pressed="${k===choix}"><b>${b.nom}</b><span>${b.date} · ${b.niveau}</span></button>`).join('')}
+  <p>${B.texte}</p><p>${B.conseil}</p>
+  <div class="rang"><button data-a="duo" data-v="0" class="${duo?'':'or'}" aria-pressed="${!duo}">Contre ${B.noms[1]}</button><button data-a="duo" data-v="1" class="${duo?'or':''}" aria-pressed="${duo}">Deux joueurs</button></div>
+  <button class="or" data-a="lancer">Livrer bataille</button>`;
+}
+function vueTour(u){
+  const B=BATAILLES[E.b], moi=humain(), v=unite(cible);
+  let h=`<div class="rang" style="align-items:center"><h2>Tour ${E.tour}<small style="font-size:16px"> / ${NUIT}</small></h2><div class="ordres" role="img" aria-label="${E.ordres} ordres restants">${[...Array(ORDRES).keys()].map(k=>`<i class="${k<E.ordres?'':'vide'}"></i>`).join('')}&nbsp;${E.ordres} ordre${E.ordres>1?'s':''}</div></div>`;
+  if(!moi) h+=`<p>${B.noms[E.camp]} donne ses ordres…</p>`;
+  else if(!u) h+=`<p>${duo?`À ${B.noms[E.camp]} de jouer. `:''}Touche une unité cerclée d’or. Un ordre lui permet d’avancer, puis d’attaquer.</p>`;
+  if(u&&!(v&&moi)){
+    const T=TYPES[u.t], mien=u.c===E.camp&&moi, c=mien?cibles(E,u):[], bouge=mien&&portee(E,u).size;
+    h+=`<div class="fiche">${vignette(u.t,u.c)}<h3>${nom(u.t,u.c)}</h3><p>Force ${u.f}/${T.f} · ${T.mv} cases · ${T.d} dé${T.d>1?'s':''}${T.tir?` · tir ${T.tir} dés à ${T.portee} cases`:''}. Blessée sur ${T.seuil}+.<br>${TERRAINS[sol(E,u.p)]}${enLigne(E,u)?', rangs serrés':''}.</p></div>`;
+    if(mien) h+=`<p>${c.length?'Touche un ennemi cerclé de rouge pour l’attaquer'+(bouge?', ou une case claire pour avancer.':'.'):bouge?'Touche une case claire. Un point rouge : de là, tu pourras frapper.':'Cette unité ne peut plus rien faire ce tour-ci.'}</p>`;
+    else h+=`<p>${T.note}</p>`;
+    if(mien&&T.ligne){const g=[0,1].map(d=>planLigne(E,u,d).length);
+      h+=`<div class="rang"><button data-a="ligne" data-v="0" ${g[0]<2?'disabled':''}>↖ Avancer en ligne${g[0]>1?` (${g[0]})`:''}</button><button data-a="ligne" data-v="1" ${g[1]<2?'disabled':''}>Avancer en ligne${g[1]>1?` (${g[1]})`:''} ↗</button></div>`.replace(/↖|↗/g,x=>u.c?{'↖':'↙','↗':'↘'}[x]:x);
+      if(g[0]>1||g[1]>1) h+=`<p>Toute la ligne avance d’un pas pour deux ordres.</p>`;}
+    if(mien&&peutReformer(E,u)) h+=`<button data-a="reformer">Reformer les rangs (+1 force, une seule fois)</button>`;
+  }
+  if(u&&v&&moi){
+    const x=prevoir(E,u,v);
+    if(x) h+=`<div class="combat"><h3>${nom(u.t,u.c)} contre ${nom(v.t,v.c)}</h3><ul><li><span>${x.tir?'Tir':'Au contact'}</span><span>${x.base} dé${x.base>1?'s':''}</span></li>${x.mods.map(([t,n])=>`<li><span>${t}</span><span>${n>0?'+':'−'}${Math.abs(n)}</span></li>`).join('')}<li><b>Total, blesse sur ${x.seuil}+</b><b>${x.n} dé${x.n>1?'s':''}</b></li></ul>
+      <div class="prev"><div><b>${nb(x.perte)}</b><span>pertes infligées</span></div><div><b>${pc(x.mort+x.repousse)}</b><span>repoussée ou détruite</span></div><div><b>${nb(x.riposte)}</b><span>pertes subies</span></div></div>
+      ${x.encercle?'<p>Sans issue : si elle doit reculer, elle perd un homme de plus.</p>':''}<button class="or" data-a="attaquer">Attaquer</button></div>`;
+  }else if(dernier) h+=vueCombat(dernier);
+  if(moi) h+=`<div class="rang"><button data-a="annuler" ${passe.length?'':'disabled'}>Annuler</button><button data-a="fin" class="${E.ordres?'':'or'}">Finir le tour</button></div>`;
+  return h+`<ul class="journal">${journal.slice(0,6).map(t=>`<li>${t}</li>`).join('')}</ul>`;
+}
+const vueCombat=e=>`<div class="combat"><h3>${nom(e.nu,e.cu)} contre ${nom(e.nv,1-e.cu)}</h3><div class="des">${e.jet.l.map(n=>faceDe(n,n>=e.jet.s)).join('')}</div>${e.riposte?`<p>Riposte</p><div class="des">${e.riposte.l.map(n=>faceDe(n,n>=e.riposte.s)).join('')}</div>`:''}<p>${phrase(e)}</p></div>`;
+function vueFin(){
+  const B=BATAILLES[E.b], g=E.fini.g, q=E.fini.cause==='nuit';
+  const titre=g<0?'Nul ne l’emporte':duo?`${B.noms[g]} est vainqueur`:g?'Défaite':'Victoire';
+  const suite=Object.keys(BATAILLES)[Object.keys(BATAILLES).indexOf(E.b)+1];
+  return `<h2 style="font-size:36px">${titre}</h2><p>${q?'La nuit sépare les armées.':`${B.peuple[1-g]} : le moral cède au tour ${E.tour}, l’armée se débande.`}</p>
+  <div class="combat"><ul>${[0,1].map(c=>`<li><span>${B.peuple[c]}, pertes</span><b>${E.pertes[c]}</b></li><li><span>${B.peuple[c]}, unités debout</span><b>${E.u.filter(u=>u.c===c).length}</b></li>`).join('')}</ul></div>
+  ${!g&&!duo&&suite?`<button class="or" data-a="suivante" data-v="${suite}">Bataille suivante : ${BATAILLES[suite].nom}</button>`:''}
+  <button data-a="lancer" class="${!g&&!duo&&suite?'':'or'}">Rejouer ${B.nom}</button><button data-a="menu">Choisir une autre bataille</button>`;
+}
+function phrase(e){
+  const p=n=>`${n} perte${n>1?'s':''}`;
+  let s=`${BATAILLES[E.b].peuple[e.cu]}, ${nom(e.nu,e.cu)} : ${e.tir?'tir':'assaut'}, ${e.perte?p(e.perte):'aucune perte'}`;
+  if(e.mort) s+=`, ${nom(e.nv,1-e.cu)} hors de combat`; else if(e.recul>=0) s+=', l’ennemi recule'; else if(e.encercle) s+=', et nulle part où fuir';
+  if(e.panique) s+='. Les éléphants paniquent';
+  if(e.riposte) s+=`. Riposte : ${e.subi?p(e.subi):'sans effet'}${e.tombe?', l’assaillant est anéanti':''}`;
+  return s+'.';
+}
+
+/* ---- actions ---- */
+function noter(t){journal.unshift(t);journal.length=Math.min(journal.length,12);}
+function memoriser(){passe.push(JSON.stringify(E));}
+async function annoncer(t,ms=1300){const a=$('annonce');a.textContent=t;a.classList.add('vu');await attends(ms);a.classList.remove('vu');}
+function montrerCombat(e){
+  dernier=e; noter(phrase(e)); 
+  for(const [i,n] of e.degats){
+    const [x,y]=xy(i), t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('class','perte');t.setAttribute('x',x);t.setAttribute('y',y-12);t.textContent=n?'−'+n:'0';$('effets').append(t);setTimeout(()=>t.remove(),1250);
+  }
+  peindre();
+  for(const id of [e.u,e.v]){const c=$('u'+id)?.firstElementChild;if(c){c.classList.add('choc');setTimeout(()=>c.classList.remove('choc'),340);}}
+}
+function lancer(k){partie++;occupe=false;choix=k;E=nouvelle(k);choisi=cible=dernier=null;passe=[];journal=[];menu=false;monter();peindre();
+  annoncer(`${BATAILLES[k].nom}, ${BATAILLES[k].date}`,1500);if(innerWidth<=900) scrollTo(0,0);}
+function toucher(i){
+  curseur=i; if(menu||E.fini) return;
+  const v=sur(E,i), u=unite(choisi);
+  if(!humain()) return;
+  if(u&&u.c===E.camp){
+    if(v&&v.c!==u.c&&cibles(E,u).includes(v)){if(cible===v.id) return attaque(); cible=v.id; return peindre();}
+    if(!v&&portee(E,u).has(i)){memoriser();deplacer(E,u,i);dernier=null;cible=null;if(!cibles(E,u).length) choisi=null;return peindre();}
+  }
+  cible=null; choisi=v&&v.id!==choisi?v.id:null; if(v) dernier=null; peindre();
+}
+function attaque(){
+  const u=unite(choisi), v=unite(cible); if(!humain()||!u||!v) return;
+  passe=[]; const e=attaquer(E,u,v); choisi=cible=null; montrerCombat(e); if(E.fini) finir();
+}
+function finir(){annoncer(E.fini.g<0?'La nuit tombe':`${BATAILLES[E.b].peuple[1-E.fini.g]} en déroute`,1800);}
+async function passerTour(){
+  if(!humain()) return;
+  choisi=cible=dernier=null; passe=[]; changer(); await suite();
+}
+function changer(){
+  const ev=finTour(E), B=BATAILLES[E.b];
+  if(ev.pillage>=0){noter(`Le camp de ${B.noms[ev.pillage]} est au pillage : un point de moral perdu.`);}
+  if(ev.renforts){noter(ev.renforts);annoncer(ev.renforts,2300);}
+  peindre(); if(E.fini) finir();
+}
+async function suite(){
+  if(E.fini||menu) return;
+  if(duo) return annoncer(`À ${BATAILLES[E.b].noms[E.camp]}`,900);
+  if(E.camp!==1) return;
+  const n=partie; occupe=true; peindre(); await attends(550);
+  while(n===partie&&!E.fini){
+    const e=jouerIA(E); if(!e) break;
+    if(e.combat){montrerCombat(e.combat);await attends(1250);}
+    else{if(e.k==='ligne') noter(`${BATAILLES[E.b].noms[1]} fait avancer toute sa ligne.`);peindre();await attends(520);}
+  }
+  if(n!==partie) return;
+  occupe=false; if(E.fini){peindre();return finir();}
+  changer();
+}
+const ACTIONS={
+  bat:k=>{choix=k;E=nouvelle(k);monter();peindre();}, duo:v=>{duo=v==='1';peindre();},
+  lancer:()=>lancer(menu?choix:E.b), suivante:lancer, menu:ouvrirMenu, attaquer:attaque, fin:passerTour,
+  annuler:()=>{if(!humain()||!passe.length) return;E=JSON.parse(passe.pop());choisi=cible=null;peindre();},
+  ligne:d=>{const u=unite(choisi);if(!humain()||!u) return;const av=JSON.stringify(E);if(avancerLigne(E,u,+d)){passe.push(av);dernier=null;}peindre();},
+  reformer:()=>{const u=unite(choisi);if(!humain()||!u) return;memoriser();reformer(E,u);choisi=null;peindre();},
+};
+function ouvrirMenu(){partie++;occupe=false;menu=true;choisi=cible=dernier=null;passe=[];choix=E.b;E=nouvelle(choix);journal=[];monter();peindre();}
+
+/* ---- événements ---- */
+$('panneau').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){const {a,v}=b.dataset;ACTIONS[a](v);$('panneau').querySelector(`[data-a="${a}"]${v?`[data-v="${v}"]`:''}`)?.focus({preventScroll:true});}});
+$('plateau').addEventListener('click',e=>{
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($('plateau').getScreenCTM().inverse()); let m=-1,d=R*R;
+  for(let i=0;i<CASES;i++){const [x,y]=xy(i),q=(x-p.x)**2+(y-p.y)**2;if(q<d){d=q;m=i;}} if(m>=0) toucher(m);
+});
+$('plateau').addEventListener('keydown',e=>{
+  const D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(D){const j=caseDe(col(curseur)+D[0],rang(curseur)+D[1]);if(j>=0) curseur=j;$('curseur').setAttribute('points',hexa(curseur,.95));}
+  else if(e.key==='Enter'||e.key===' ') toucher(curseur); else return; e.preventDefault();
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&choisi!==null&&!$('regles').open){choisi=cible=null;peindre();}});
+$('b-menu').onclick=ouvrirMenu; $('b-regles').onclick=()=>$('regles').showModal(); $('r-fermer').onclick=()=>$('regles').close();
+$('retour').hidden=!(location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$|github\.io$/.test(location.hostname));
+$('r-corps').innerHTML=`<p>Brise le moral adverse avant le sien. Chaque unité détruite coûte un point, le général deux. Finir son tour sur le camp ennemi en coûte un aussi. Au tour ${NUIT}, la nuit tombe : l’armée la moins entamée l’emporte.</p>
+<h3>Donner des ordres</h3><ul><li>${ORDRES} ordres par tour. Un ordre : une unité avance, puis attaque.</li><li>« Avancer en ligne » fait marcher ensemble toute l’infanterie lourde qui se touche, pour deux ordres. Une unité de la ligne peut ensuite attaquer pour un ordre de plus.</li><li>Une unité s’arrête au contact de l’ennemi, en forêt et dans la rivière. On traverse ses propres troupes.</li></ul>
+<h3>Combattre</h3><ul><li>On jette les dés de l’attaquant ; ceux qui atteignent le seuil de la cible lui coûtent un homme.</li><li>Deux pertes d’un coup : la cible recule et ne riposte pas. Si elle ne peut pas reculer, une perte de plus.</li><li>Sinon elle riposte, avec un dé de moins. On ne riposte pas à un tir.</li></ul>
+<h3>Manœuvrer</h3><ul><li><b>Prise en étau</b> : +1 dé par autre unité amie au contact de la cible, deux au plus.</li><li><b>Rangs serrés</b> : une cohorte entre deux voisines ôte 1 dé à l’assaillant, 2 s’il est monté.</li><li><b>Colline, forêt</b> : −1 dé contre qui s’y tient. <b>Rivière</b> : −1 dé pour qui attaque depuis l’eau.</li><li><b>Général</b> : +1 dé à ses voisins. <b>Élan</b> : +1 dé aux guerriers, cavaliers et éléphants après leur course.</li></ul>
+<h3>Les pièces</h3><div class="pieces">${Object.entries(TYPES).map(([t,T])=>`<div class="fiche">${vignette(t,/punique|guerrier|archer|elephant/.test(t)?1:0)}<h3>${T.nom}</h3><p>${T.note}</p></div>`).join('')}</div>`;
+
+/* ---- reprise ---- */
+function demarrer(d){
+  if(!d?.E) try{d=JSON.parse(localStorage.getItem(CLE));}catch{}
+  if(d?.E&&BATAILLES[d.E.b]) ({E,journal,menu,duo,choix}=d); else E=nouvelle(choix);
+  monter(); peindre(); suite();
+}
+const chaud=self.claude?.hot; chaud?.snapshot?.(etat);
+if(chaud?.ready) chaud.ready(demarrer); else demarrer(chaud?.data);
+
+}</script></body></html>

@@ -179,6 +179,20 @@ JavaScript. Elle reprend tout `.fbx` déposé dans `assets/anim/`, ce qui permet
 clips Mixamo (`Sword And Shield Slash`, `Block Idle`, `Death`…) sans toucher au code. En
 attendant, l'estoc et la garde restent des rotations calculées, posées par-dessus la pose.
 
+## Tabula — la bataille sur plateau
+
+`plateau.html` : un jeu de stratégie au tour par tour sur un plateau de 9 × 10 hexagones, contre
+l'ordinateur ou à deux sur le même écran. Les unités sont des blocs qui portent leurs hommes, et
+les perdent. Quatre ordres par tour ; on gagne en brisant le moral adverse. Trois batailles :
+**Bibracte**, **Zama** et **Pharsale**.
+
+La position fait tout : rangs serrés, prise en étau, élan, colline, général voisin. Chaque
+attaque annonce ses pertes probables avant qu'on la lance.
+
+    node outils/equilibre.js 150   # l'IA contre elle-même : règles vérifiées, équilibre mesuré
+
+À IA égale, le joueur du bas gagne environ 55 % des parties à Bibracte, 50 % à Zama, 30 % à Pharsale.
+
 ## Lancer
 
     ./fetch-assets.sh && ./build.sh && ./serve.sh
@@ -201,6 +215,12 @@ par exemple — ne demande que de nouveaux `data-*.js`, sans toucher à `app.js`
     src2/data-phases-*.js   les 9 chapitres et leurs événements
     src2/data-communs.js    réserve d'événements de camp + branche pompéienne
     src2/app.js             moteur et interface
+
+    src-plateau/regles.js   Tabula : unités, déplacement, combat, moral — sans interface
+    src-plateau/batailles.js cartes, troupes et moral des trois batailles
+    src-plateau/ia.js       l'adversaire
+    src-plateau/dessin.js   plateau et pièces en SVG
+    src-plateau/jeu.js      interface, tour de jeu, sauvegarde
 
     src3d/noyau.js          outils, bruit, scénarios des batailles
     src3d/ressources.js     chargement du ciel HDRI et des sols photographiés

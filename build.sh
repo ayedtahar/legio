@@ -3,6 +3,7 @@
 #   index.html    — la carrière, autonome, ouvrable par double-clic
 #   bataille.html — la bataille 3D, qui lit ses ressources par le réseau
 #                   et demande donc un serveur local (voir serve.sh)
+#   plateau.html  — Tabula, la bataille sur plateau, autonome elle aussi
 set -e
 cd "$(dirname "$0")"
 
@@ -19,6 +20,20 @@ cd "$(dirname "$0")"
   echo '</script>'
 } > index.html
 echo "index.html    : $(wc -c < index.html) octets, $(wc -l < index.html) lignes"
+
+# ---- Tabula ----
+{
+  echo '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Legio — Tabula</title>'
+  echo '<meta name="claude:search" content="Jeu de stratégie romain au tour par tour sur un plateau hexagonal en bois. On déplace des blocs de cohortes, vélites, cavalerie et général pour briser le moral adverse à Bibracte, Zama ou Pharsale, contre l’ordinateur ou à deux. Soldats dessinés sur un champ de bataille, décor rouge sombre et or. Roman hex wargame, block tactics board game.">'
+  echo '<meta name="viewport" content="width=device-width, initial-scale=1">'
+  echo '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap">'
+  echo '<style>'; cat src-plateau/style.css; echo '</style><style id="coul"></style></head><body>'
+  cat src-plateau/corps.html
+  echo '<script>{'
+  for f in regles batailles ia dessin jeu; do echo "/* ===== src-plateau/$f.js ===== */"; cat "src-plateau/$f.js"; echo; done
+  echo '}</script></body></html>'
+} > plateau.html
+echo "plateau.html  : $(wc -c < plateau.html) octets"
 
 # ---- Acies ----
 # three.js et ses modules restent des modules ES, chargés par le navigateur.
